@@ -1,0 +1,266 @@
+%---------- Inleiding ---------------------------------------------------------
+
+% TODO: Is dit voorstel gebaseerd op een paper van Research Methods die je
+% vorig jaar hebt ingediend? Heb je daarbij eventueel samengewerkt met een
+% andere student?
+% Zo ja, haal dan de tekst hieronder uit commentaar en pas aan.
+
+%\paragraph{Opmerking}
+
+% Dit voorstel is gebaseerd op het onderzoeksvoorstel dat werd geschreven in het
+% kader van het vak Research Methods dat ik (vorig/dit) academiejaar heb
+% uitgewerkt (met medesturent VOORNAAM NAAM als mede-auteur).
+%
+
+\section{Inleiding}%
+\label{sec:inleiding}
+
+Het Instituut voor Landbouw-, Visserij- en Voedingsonderzoek (ILVO) verzamelt tijdens dierproeven gegevens per dier, zoals voeropname, diergewichten en andere fysieke metingen.
+Onderzoekers volgen met deze gegevens het verloop van een proef op en beoordelen het effect van een behandeling.
+Dat vraagt dagelijkse rapportages per behandeling die tijdig en op een consistente manier worden opgesteld.
+Literatuur over precisieveehouderij en over de rapportage van dieronderzoek wijst erop dat meetgegevens pas meerwaarde opleveren wanneer ze betrouwbaar en traceerbaar worden verwerkt \autocite{Berckmans2014,Wathes2008,Schodl2024,Sert2020}.
+
+Voor zulke rapportages worden de ruwe gegevens ingelezen, gecontroleerd op ontbrekende en afwijkende waarden, gefilterd en geaggregeerd.
+Uitschieters en gegevens van zieke of uitgevallen dieren verdienen daarbij bijzondere aandacht, omdat het opnemen of uitsluiten ervan de interpretatie van de resultaten beïnvloedt.
+\probleemkleur{Binnen ILVO voert momenteel een R-script, ontwikkeld door de statisticus, de berekeningen voor de rapportering uit, onder meer voor voederconversie en dagelijkse groei.
+De uitvoer is een csv-bestand.
+ILVO wil de rapportering rechtstreeks in de browser tonen, als TypeScript/JavaScript-component van de bestaande website.
+Daarvoor moeten de berekeningen en de regels voor uitschieters en uitsluitingen worden omgezet en met de onderzoekers worden afgestemd.}
+
+Het component toont en verwerkt de proefdata, maar wijzigt die niet.
+Het neemt zelf geen wetenschappelijke beslissingen over het uitsluiten van dieren of meetwaarden: de onderzoekers leggen de regels vast en het component past ze controleerbaar toe.
+De statistische verwerking van de proefresultaten valt buiten het onderzoek.
+De proefdata (meetmomenten, dierdata, voederdata en verwijderingen van dieren) komt uit de smartfarm-database en wordt aangeleverd via een application programming interface (API).
+Voor de proof-of-concept volstaat een JavaScript Object Notation-bestand (JSON-bestand) met de ruwe data per proef, eventueel geblindeerd.
+Het component moet:
+\begin{itemize}
+    \item filteren op proefronde, compartiment, hok en dier;
+    \item ontbrekende data rapporteren;
+    \item uitschieters (configureerbaar) tonen en eventueel uitfilteren.
+\end{itemize}
+
+De centrale onderzoeksvraag is:
+
+\begin{quote}
+    \hoofdvraagkleur{\textbf{Hoe kan de bestaande verwerking van ruwe diergebonden meetgegevens bij ILVO worden omgezet naar een rapportagecomponent in de browser die dagelijkse rapportages per behandeling oplevert waarvan de resultaten overeenstemmen met het bestaande R-script?}}
+\end{quote}
+
+\paragraph{Deelvragen -- probleemdomein}
+\begin{enumerate}
+    \item[P1.] \probleemvraagkleur{Welke functionele en niet-functionele vereisten hebben onderzoekers, stalmedewerkers en deskundigen voor de rapportage van dierproefdata?}
+    \item[P2.] \probleemvraagkleur{Welke structuur heeft de aangeleverde proefdata (meetmomenten, dierdata, voederdata, verwijderingen van dieren)?}
+    \item[P3.] \probleemvraagkleur{Welke criteria gebruikt ILVO momenteel om uitschieters en zieke of uitgevallen dieren te identificeren, en welke daarvan moeten configureerbaar zijn?}
+    \item[P4.] \probleemvraagkleur{Welke berekeningen en aggregaties uit het bestaande R-script zijn nodig voor de dagelijkse rapportages per behandeling?}
+\end{enumerate}
+
+\paragraph{Deelvragen -- oplossingsdomein}
+\begin{enumerate}
+    \item[O1.] \oplossingsvraagkleur{Welke architectuur voldoet aan de vereisten voor integratie van het component in de bestaande ILVO-website?}
+    \item[O2.] \oplossingsvraagkleur{Hoe worden de R-berekeningen, de filterregels, de rapportering van ontbrekende data en de configureerbare uitschieterdetectie in TypeScript/JavaScript geïmplementeerd?}
+    \item[O3.] \oplossingsvraagkleur{Welke informatie en visualisaties hebben onderzoekers nodig om per behandeling het verloop van een proef te beoordelen?}
+    \item[O4.] \oplossingsvraagkleur{In welke mate stemmen de resultaten van de proof-of-concept overeen met de csv-uitvoer van het R-script en met de vereisten?}
+\end{enumerate}
+
+Het onderzoek is een ontwerp- en ontwikkelonderzoek voor de ILVO-casus.
+Het doel is een proof-of-concept (PoC) van de rapportagecomponent voor onderzoekers en medewerkers van ILVO die dierproeven opvolgen.
+De PoC verwerkt de aangeleverde proefdata, past de afgesproken filters toe, aggregeert per dag en per behandeling en toont de resultaten in de browser.
+Het maakt ook zichtbaar welke gegevens ontbreken, als uitschieter werden gemarkeerd of werden uitgesloten.
+
+De rest van het voorstel is als volgt opgebouwd.
+De literatuurstudie (hoofdstuk~\ref{sec:literatuurstudie}) levert inzichten voor P3, O2 en O3.
+De methodologie (hoofdstuk~\ref{sec:methodologie}) beschrijft vijf fasen: een analyse met ILVO beantwoordt P1 tot P4, ontwerp en implementatie beantwoorden O1 tot O3 en tests beantwoorden O4.
+Hoofdstuk~\ref{sec:verwachte_resultaten} geeft het verwachte resultaat en de verwachte conclusie.
+
+%---------- Stand van zaken ---------------------------------------------------
+
+\section{Literatuurstudie}%
+\label{sec:literatuurstudie}
+
+Deze literatuurstudie bundelt inzichten uit eerder onderzoek voor drie deelvragen: de criteria voor uitschieters en uitsluitingen (P3), de implementatie van de verwerking (O2) en de presentatie van de resultaten (O3).
+De overige deelvragen volgen uit de ILVO-praktijk en worden via de analyse in de methodologie beantwoord.
+
+\subsection{Diergebonden gegevens en precisieveehouderij}
+
+Precisieveehouderij gebruikt sensoren en geautomatiseerde metingen om diergebonden gegevens te registreren en om te zetten naar informatie voor opvolging en management.
+Berckmans beschrijft hoe voortdurende monitoring bijdraagt aan de opvolging van diergezondheid, dierenwelzijn en productieprocessen \autocite{Berckmans2014}.
+Wathes et al. benadrukken de praktische bruikbaarheid van de verzamelde gegevens \autocite{Wathes2008}, en Schillings et al. wijzen op het belang van een zorgvuldige interpretatie ervan \autocite{Schillings2021}.
+De hoeveelheid gegevens garandeert dus geen betere besluitvorming: de gegevens moeten betrouwbaar zijn en aansluiten bij de onderzoeksvraag.
+
+\subsection{Datakwaliteit en gegevensopschoning}
+
+Schodl et al. behandelen het opschonen van sensorgegevens in melkveemanagement en fokkerij, wat relevant is voor de datakwaliteit van diergebonden meetgegevens \autocite{Schodl2024}.
+Batini et al. beschrijven kwaliteitsdimensies en methodologische stappen om problemen in gegevensbestanden te identificeren en aan te pakken \autocite{Batini2009}, en Cai en Zhu bespreken de beoordeling van datakwaliteit in gegevensintensieve omgevingen \autocite{Cai2015}.
+Op basis daarvan worden kwaliteitscontroles onderzocht zoals ontbrekende waarden, dubbele registraties, ongeldige waarden, onverwachte meetintervallen en afwijkingen ten opzichte van afgesproken grenzen.
+
+Een uitschieter is niet automatisch een foutieve meting: de betekenis hangt af van de meetmethode, het dier, de experimentele context en het protocol.
+De detectieregels worden daarom met de onderzoekers vastgelegd en zijn configureerbaar.
+De software past het toe, maar vervangt de inhoudelijke beoordeling niet.
+
+\subsection{Experimentele eenheden en rapportage van dieronderzoek}
+
+Festing en Altman benadrukken dat de experimentele eenheid, de toewijzing aan behandelingen, de meetmomenten en de geplande statistische analyse al bij het ontwerp van een experiment aandacht verdienen \autocite{Festing2002}.
+Aggregaties en uitsluitingen in het component moeten daarmee overeenstemmen, en de behandeling van zieke of uitgevallen dieren volgt vooraf bepaalde regels.
+De ARRIVE 2.0-richtlijnen vragen een transparante en reproduceerbare rapportage van dieronderzoek \autocite{Sert2020}.
+Het component maakt daarom de toegepaste filters, uitsluitingen en verwerkingsstappen traceerbaar.
+
+\subsection{Gegevensstructuur en visualisatie}
+
+Wickham beschrijft principes voor een consistente structurering van gegevens, waarbij variabelen, observaties en waarden duidelijk worden onderscheiden \autocite{Wickham2014}.
+Deze principes sturen de interne gegevensrepresentatie van de PoC.
+Unwin bespreekt wat bijdraagt aan een bruikbare datavisualisatie \autocite{Unwin2020}.
+De dagelijkse resultaten per behandeling worden daarom weergegeven met voldoende context om verschillen en evoluties te interpreteren.
+
+\subsection{Besluit van de literatuurstudie}
+
+De literatuur levert algemene principes voor P3 (controles en uitschieters), O2 (traceerbare, reproduceerbare verwerking) en O3 (gegevensstructuur en visualisatie).
+Het bepaalt niet welke invoerbestanden, uitsluitingscriteria, berekeningen en rapportagestructuren bij ILVO gelden.
+Die volgen uit de ILVO-praktijk en het bestaande R-script en komen aan bod in de analyse van fase~1.
+Voor de architectuur (O1) en de technische implementatie (O2) bevat deze literatuurstudie geen bronnen, die onderbouwing komt uit de technische vereisten van ILVO.
+
+% Voor literatuurverwijzingen zijn er twee belangrijke commando's:
+% \autocite{KEY} => (Auteur, jaartal) Gebruik dit als de naam van de auteur
+%   geen onderdeel is van de zin.
+% \textcite{KEY} => Auteur (jaartal)  Gebruik dit als de auteursnaam wel een
+%   functie heeft in de zin (bv. ``Uit onderzoek door Doll & Hill (1954) bleek
+%   ...'')
+
+%Je mag deze sectie nog verder onderverdelen in subsecties als dit de structuur van de tekst kan verduidelijken.
+
+%---------- Methodologie ------------------------------------------------------
+\section{Methodologie}%
+\label{sec:methodologie}
+
+Het onderzoek verloopt in vijf opeenvolgende fasen (figuur~\ref{fig:stappenplan}).
+Het resultaat van elke fase is het startpunt van de volgende, en resultaten uit latere fasen kunnen de deelvragen aanpassen.
+Het onderzoek vertrekt van de gegevens en afspraken die ILVO levert en veronderstelt geen uitsluitingsregels, grenzen of berekeningen die niet met de onderzoekers zijn afgestemd.
+
+\begin{figure}[ht]
+    \centering
+    \small
+    \begin{tikzpicture}[
+        node distance=4mm,
+        box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, text width=0.8\linewidth},
+        arr/.style={-{Stealth[length=2mm]}}
+    ]
+        \node[box] (f1) {\textbf{1. Analyse}\\uitvoer: vereisten, dataset en R-berekeningen};
+        \node[box, below=of f1] (f2) {\textbf{2. Literatuur}\\uitvoer: onderbouwde verwerkingsregels};
+        \node[box, below=of f2] (f3) {\textbf{3. Ontwerp}\\uitvoer: architectuur, gegevensmodel, ontwerp rapportage};
+        \node[box, below=of f3] (f4) {\textbf{4. Implementatie}\\uitvoer: werkende PoC};
+        \node[box, below=of f4] (f5) {\textbf{5. Testen}\\uitvoer: testverslag en evaluatie};
+        \foreach \a/\b in {f1/f2, f2/f3, f3/f4, f4/f5} \draw[arr] (\a) -- (\b);
+    \end{tikzpicture}
+    \caption{Stappenplan van het onderzoek.}
+    \label{fig:stappenplan}
+\end{figure}
+
+\subsection{Fase 1: analyse van de huidige werkwijze en vereisten (P1 tot en met P4)}
+
+De analyse gebruikt als invoer de smartfarm-database en de API, het bestaande R-script met de bijhorende R-code, en de data van een bestaande proef (eventueel geblindeerd) samen met de csv-uitvoer van het R-script.
+Ze bestaat uit drie stappen:
+\begin{enumerate}
+    \item Het in kaart brengen van de gegevensvelden, identificaties, meeteenheden en bestandsformaten van de proefdata.
+    \item Het analyseren van het R-script: elke formule en elke filter wordt genoteerd met zijn invoervariabelen en uitvoer.
+    \item Gesprekken met onderzoekers, stalmedewerkers en deskundigen. Per groep vindt minstens één interview plaats over de gewenste informatie en weergave, de registratie van zieke of uitgevallen dieren en de regels voor uitschieters.
+\end{enumerate}
+De softwareontwikkelaar van ILVO beantwoordt technische vragen.
+Het analyseren van het R-script: elke formule en elke filter wordt genoteerd met zijn invoervariabelen en uitvoer.
+Met de statisticus wordt ook een tolerantie afgesproken waarbinnen de resultaten van de PoC en het R-script als overeenstemmend gelden.
+
+\subsection{Fase 2: literatuuronderzoek en keuze van verwerkingsmethoden (P3, O2, O3)}
+
+De principes uit de literatuur over datakwaliteit, gegevensstructuur, dierproefrapportage en visualisatie worden vergeleken met de vereisten uit fase~1.
+Voor elke kwaliteitscontrole legt het onderzoek vast welk probleem het detecteert, welke gegevens het nodig heeft en welke actie volgt.
+Daarbij onderscheidt het drie acties: technische problemen die automatisch worden afgehandeld, verdachte waarden die worden gemarkeerd, en gegevens die enkel volgens een door ILVO bevestigde regel worden uitgesloten.
+De uitvoer is een onderbouwd ontwerp van de verwerkingsregels.
+
+\subsection{Fase 3: ontwerp van de oplossing (O1, O3)}
+
+De PoC wordt ontworpen als een TypeScript/JavaScript-component die in de browser draait en aan de bestaande ILVO-website kan worden toegevoegd.
+Het component bestaat uit vijf delen:
+\begin{itemize}
+    \item een invoercomponent die de proefdata inleest (via de API; voor de PoC uit een JSON-bestand met de ruwe data per proef);
+    \item een validatiecomponent die ontbrekende, dubbele en ongeldige waarden rapporteert;
+    \item een verwerkingscomponent die de filterregels en de uitschieterdetectie toepast en de formules uit het R-script uitvoert;
+    \item een aggregatiecomponent die de resultaten per dag en per behandeling samenbrengt;
+    \item een rapportagecomponent die tabellen en grafieken toont.
+\end{itemize}
+Het component werkt enkel leesbaar: markeringen en uitsluitingen worden afzonderlijk van de proefdata geregistreerd.
+De keuze van bibliotheken, opslag en gebruikersinterface gebeurt in overleg met ILVO, op basis van onderhoudbaarheid en compatibiliteit met de bestaande website.
+Het resultaat is een technisch ontwerp, een gegevensmodel en een ontwerp van de rapportage.
+
+\subsection{Fase 4: implementatie van de proof-of-concept (O2)}
+
+De PoC wordt stapsgewijs gebouwd: eerst invoer en validatie, daarna de filters en de configureerbare uitschieterdetectie, en tot slot de omzetting van de R-berekeningen (zoals voederconversie en dagelijkse groei) en de aggregatie.
+Elke omgezette formule wordt vergeleken met de overeenkomstige waarden uit de csv-uitvoer.
+De verwerking is herhaalbaar: dezelfde invoer met dezelfde instellingen geeft hetzelfde resultaat.
+De rapportage toont welke gegevens ontbreken, als uitschieter werden gemarkeerd of werden uitgesloten, zodat de herkomst van elke verwerkte waarde controleerbaar blijft.
+
+\subsection{Fase 5: testen en evalueren (O4)}
+
+De PoC wordt getest met de data van een bestaande proef, eventueel geblindeerd.
+De tests controleren of:
+\begin{itemize}
+    \item de invoerdata correct wordt ingelezen en ontbrekende, dubbele en ongeldige waarden worden gedetecteerd;
+    \item filters, uitschieters en uitsluitingen volgens de afgesproken regels werken;
+    \item de dagelijkse rapportage de vereiste informatie per behandeling bevat;
+    \item dezelfde invoer met dezelfde instellingen dezelfde resultaten geeft.
+\end{itemize}
+De berekende waarden worden vergeleken met de csv-uitvoer van het R-script voor dezelfde proef, binnen de in fase~1 afgesproken tolerantie.
+Afwijkingen worden onderzocht en gedocumenteerd.
+Daarnaast toetst een demonstratie aan de onderzoekers de PoC aan de vereisten uit fase~1.
+Het resultaat is een testverslag met de evaluatie en een lijst met verbeterpunten.
+
+\subsection{Planning en op te leveren resultaten}
+
+De planning is voorlopig en wordt bij de start aangepast aan de looptijd van de bachelorproef en de beschikbaarheid van gegevens en medewerkers.
+
+\begin{table}[ht]
+    \centering
+    \small
+    \begin{tabular}{p{0.12\linewidth} p{0.24\linewidth} p{0.48\linewidth}}
+        \hline
+        \textbf{Fase} & \textbf{Verwachte tijd} & \textbf{Op te leveren resultaat } \\
+        \hline
+        1. Analyse & 2 weken & Beschrijving huidige werkwijze, dataset van de gegevens en het R-script, document met vereisten \\
+        2. Literatuur & 2 weken & Literatuuroverzicht en onderbouwde verwerkingsregels \\
+        3. Ontwerp & 1 week & Architectuur, gegevensmodel en ontwerp van de rapportage \\
+        4. Implementatie & 4 weken & Werkende PoC voor invoer, validatie, verwerking, aggregatie en rapportage \\
+        5. Testen & 2 weken & Testverslag, evaluatie aan de hand van de vereisten en de csv-uitvoer van het R-script, lijst met verbeterpunten \\
+        \hline
+    \end{tabular}
+    \caption{Voorlopige onderzoeksplanning en verwachte resultaten.}
+    \label{tab:planning}
+\end{table}
+
+De planning is haalbaar als ILVO tijdig de proefdata, de R-code, de csv-uitvoer en de afspraken over berekeningen en uitsluitingen aanlevert.
+
+%---------- Verwachte resultaten ----------------------------------------------
+\section{Verwacht resultaat, conclusie}%
+\label{sec:verwachte_resultaten}
+
+\subsection{Verwacht resultaat}
+
+Het verwachte resultaat is een PoC van een rapportagecomponent in de browser die de proefdata volgens de met ILVO afgestemde regels inleest, controleert, filtert en aggregeert tot dagelijkse rapportages per behandeling.
+Het component maakt zichtbaar welke gegevens werden opgenomen, als afwijkend gemarkeerd of uitgesloten.
+De PoC is geslaagd als het de aangeleverde proefdata verwerkt, de afgesproken regels correct toepast, resultaten oplevert die binnen de afgesproken tolerantie overeenstemmen met de csv-uitvoer van het R-script en een rapportage genereert die aan de vereisten van de onderzoekers voldoet.
+De prestaties en beperkingen komen in het testverslag.
+
+\subsection{Verwachte conclusie}
+
+Probleemdomein (P1 tot en met P4): de analyse levert naar verwachting een vastgelegde set vereisten, een beschrijving van de structuur van de proefdata, de criteria voor uitschieters en uitsluitingen en een lijst van de benodigde R-berekeningen op.
+
+Oplossingsdomein (O1 tot en met O4): naar verwachting kan een TypeScript/JavaScript-component die enkel leest, de R-berekeningen overnemen en de dagelijkse rapportage per behandeling tonen, met een resultaat dat overeenstemt met het R-script.
+Daarmee beantwoordt het onderzoek de hoofdvraag: de verwerking is reproduceerbaar en controleerbaar in de browser uit te voeren.
+De meerwaarde voor ILVO is een gestandaardiseerde verwerking met minder repetitieve manuele stappen en sneller inzicht per behandeling.
+De wetenschappelijke verantwoordelijkheid voor uitsluitingen blijft bij de onderzoekers.
+
+Beperkingen: de PoC wordt getest met de gegevens van een bestaande proef, de statistische verwerking valt buiten het onderzoek en de regels volgen uit de ILVO-praktijk.
+De resultaten zijn daardoor niet zonder meer van toepassing op andere proeftypes of instellingen.
+Mogelijk vervolgonderzoek is het testen met meer proeven, de integratie in de productieomgeving van de website en een gebruikersonderzoek bij de onderzoekers.
+
+\section*{Legende kleurmarkeringen}
+\noindent
+\textcolor{red!75!black}{Rood: concrete probleemstelling (specifieke casus).}\quad
+\textcolor{blue!75!black}{Blauw: hoofdonderzoeksvraag.}\quad
+\textcolor{green!45!black}{Groen: deelvragen probleemdomein.}\quad
+\textcolor{orange!85!black}{Oranje: deelvragen oplossingsdomein.}
